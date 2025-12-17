@@ -60,6 +60,20 @@ Keep the schema stable; use JSON columns to store channel-specific details inste
 - Persistence: `messages` table (`tenant_id`, `conversation_id`, `channel`, `direction`, `kind`, chat/from info, body, media URL/JSON, raw payload JSON). `contacts`, `conversations`, `channel_integrations`, and `users.telegram_chat_id` (for quick routing) are created in the consolidated migration.
 - UI: `/telegram/inbox` groups messages by chat (latest first per chat) with raw payload expandable; auto-refreshes and supports replying with media types.
 - Sending: `/telegram/form` (simple demo) and `/telegram/inbox` reply form use `TelegramDynamic` notification and `Notification::route('telegram', $chatId)`; the bot token is pulled from `channel_integrations.credentials.bot_token` (falls back to env).
+- Setup steps (Telegram, local dev with ngrok):
+  1) `cp .env.example .env && composer install && php artisan key:generate`
+  2) `php artisan migrate:fresh`
+  3) Go to `/integrations` and add: channel=telegram, bot_token, secret_token (stored in JSON). Env is a fallback.
+  4) Start Laravel: `php artisan serve --host=127.0.0.1 --port=8000`
+  5) Start tunnel: `ngrok http 8000` (note the HTTPS URL).
+  6) Set webhook:
+     ```
+     curl -X POST "https://api.telegram.org/bot<token>/setWebhook" \
+       --data-urlencode "url=https://<ngrok-host>/api/webhooks/telegram" \
+       --data-urlencode "secret_token=<secret>"
+     ```
+  7) Send a message to your bot in Telegram; see it in `/telegram/inbox`.
+  8) Reply from the UI; media goes to `public/media`.
 
 Setup steps:
 1) `.env`: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET`.
